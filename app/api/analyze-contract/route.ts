@@ -12,9 +12,44 @@ const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 // to a model that is currently available to the account.
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 
-interface AnalysisRequest {
-  contractCode: string;
+interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
 }
+
+const MAX_HISTORY_TURNS = 8;
+const MAX_HISTORY_CHARS = 12000;
+
+// Keep only recent, well-formed turns so follow-ups have context without
+// letting unbounded payloads reach the model.
+function sanitizeHistory(input: unknown): ChatTurn[] {
+  if (!Array.isArray(input)) return [];
+
+  const turns: ChatTurn[] = [];
+  for (const item of input) {
+    if (!item || typeof item !== 'object') continue;
+    const role = (item as { role?: unknown }).role;
+    const content = (item as { content?: unknown }).content;
+    if ((role !== 'user' && role !== 'assistant') || typeof content !== 'string') continue;
+    const trimmed = content.trim();
+    if (!trimmed) continue;
+    turns.push({ role, content: trimmed });
+  }
+
+  const recent = turns.slice(-MAX_HISTORY_TURNS);
+  const kept: ChatTurn[] = [];
+  let total = 0;
+  for (let i = recent.length - 1; i >= 0; i--) {
+    const turn = recent[i];
+    if (total + turn.content.length > MAX_HISTORY_CHARS && kept.length > 0) break;
+    kept.unshift(turn);
+    total += turn.content.length;
+  }
+  return kept;
+}
+
+const SOLIDITY_PATTERN =
+  /(^|\n)\s*(pragma\s+solidity|contract\s+[A-Za-z_]\w*|interface\s+[A-Za-z_]\w*|library\s+[A-Za-z_]\w*)/;
 
 export interface AnalysisResponse {
   success: boolean;
@@ -36,6 +71,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   try {
     const body = await request.json();
     const { contractCode, provider = 'openai', apiKey }: { contractCode: string; provider?: string; apiKey?: string } = body;
+    const history = sanitizeHistory(body.history);
+    const looksLikeSolidity = SOLIDITY_PATTERN.test(contractCode || '');
 
     console.log('CONTRACT CODE LENGTH:', contractCode?.length);
 
@@ -91,7 +128,47 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     ]);
 
     const userPrompt = contractCode;
-    const systemPrompt = `You are an expert smart contract auditor and gas optimization specialist.\n\nIMPORTANT: If the input is not valid Solidity code (e.g. random text, gibberish, plain English, or empty content), do NOT attempt to analyze it. Instead, respond ONLY with this exact message and nothing else:\n\n" No valid Solidity contract detected. Here's a simple example to get you started:\n\n\`\`\`solidity\n// SPDX-License-Identifier: MIT\npragma solidity ^0.8.0;\n\ncontract Example {\n    uint256 public value;\n\n    function setValue(uint256 _value) external {\n        value = _value;\n    }\n}\n\`\`\`\n\nPaste a real contract above to get gas estimates and optimization suggestions."\n\nIf the input IS valid Solidity,\n\n${chainGasData.map((g) => `- ${g.chainName}: ${g.gasPrice} gwei`).join('\n')}\n\nUsing the gas prices above, estimate the real cost of deploying and interacting with this contract on each chain.\n\nNow analyze this smart contract:\n\n\`\`\`solidity\n${contractCode}\n\`\`\`\n\nFor each chain above:\n- Estimate the gas units this contract would consume for deployment\n- Multiply by the gwei price above to get the total gas cost in gwei\n- Flag which chain is cheapest to deploy on\n provide:\n1. An estimate of the contract's gas costs based on the chain data given\n2. Specific optimization recommendations to reduce gas costs\n3. Security considerations\n4. An overall complexity assessment (Low, Medium, High) based on the code structure.\nKeep your response concise but detailed, focusing on actionable improvements.\n\nFocus on:\n- Gas optimization opportunities\n- Storage patterns that could be more efficient\n- Function call patterns that consume unnecessary gas\n- Loop optimizations\n- State variable packing opportunities`;
+    const gasLines =
+      chainGasData.map((g) => `- ${g.chainName}: ${g.gasPrice} gwei`).join('\n') ||
+      '- Live chain gas data is temporarily unavailable.';
+
+    const systemPrompt = `You are SmartGauge, an expert smart contract auditor and gas optimization assistant.
+
+SCOPE - stay focused:
+- Help with smart contracts and on-chain development: Solidity/Vyper, EVM gas and optimization, security, storage, testing, deployment, tooling, L1/L2 chains, and interpreting the analysis in this conversation.
+- Do not act as a general-purpose assistant. If a request is clearly outside this scope (news, sports, pop culture, personal advice, unrelated programming), decline in one short sentence and steer the user back to smart contracts or gas questions.
+
+CONVERSATION:
+- You may receive earlier turns from this chat. Use them to resolve follow-ups such as "why is that expensive?", "show the optimized version", or "what about Arbitrum?" and avoid repeating yourself.
+- Be concise, specific, and practical. Prefer concrete code and numbers over generic advice.
+- If a follow-up refers to a contract analyzed earlier, use that contract from the conversation history.
+
+HOW TO READ THE LATEST MESSAGE:
+1. If it contains Solidity code (a contract, interface, library, or a clear code block), perform a full analysis using the live gas data below.
+2. If it is a relevant question or follow-up, answer it directly using the conversation context. If no contract has been provided yet, ask for one or offer a minimal starter example.
+3. If it is gibberish or has no clear request, ask one brief clarifying question. Do not invent an analysis.
+4. If it is off-topic, give a brief scope reminder and invite a smart contract question.
+
+Live gas data for contract analysis:
+${gasLines}
+
+For contract analysis:
+- Estimate deployment and interaction gas for each chain listed above.
+- Multiply estimated gas units by the gwei price to estimate cost, and flag the cheapest chain.
+- Provide:
+  1. Gas cost estimates based on the chain data.
+  2. Specific gas optimization recommendations.
+  3. Security considerations.
+  4. An overall complexity assessment (Low, Medium, High).
+- Focus on storage packing, function call patterns, loops, calldata vs memory, and unnecessary gas usage.
+
+For follow-ups, do not repeat the entire analysis unless asked. Keep the answer focused on what the user asked.`;
+
+    const conversationMessages = [
+      { role: 'system' as const, content: systemPrompt },
+      ...history,
+      { role: 'user' as const, content: userPrompt },
+    ];
 
     let optimizationSuggestions = 'Unable to generate suggestions';
 
@@ -102,13 +179,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           return NextResponse.json({ success: false, error: 'OpenAI API key not configured' }, { status: 500 });
         }
 
-        const oai = await callOpenAI(
-          [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
-          keyToUse
-        );
+        const oai = await callOpenAI(conversationMessages, keyToUse);
 
         optimizationSuggestions = oai || 'Unable to generate suggestions';
       } else if (provider === 'gemini') {
@@ -117,13 +188,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           return NextResponse.json({ success: false, error: 'Gemini API key not configured' }, { status: 500 });
         }
 
-        const gemini = await callGemini(
-          [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
-          keyToUse
-        );
+        const gemini = await callGemini(conversationMessages, keyToUse);
 
         optimizationSuggestions = gemini || 'Unable to generate suggestions';
       } else {
@@ -133,10 +198,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
         const groqResult = await groq.chat.completions.create({
           model: GROQ_MODEL,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
+          messages: conversationMessages as any,
           max_tokens: 1500,
           temperature: 0.7,
         });
@@ -148,10 +210,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       if (process.env.GROQ_API_KEY) {
         const groqResult = await groq.chat.completions.create({
           model: GROQ_MODEL,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: userPrompt },
-          ],
+          messages: conversationMessages as any,
           max_tokens: 1500,
           temperature: 0.7,
         });
@@ -162,22 +221,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
     }
 
-    if (optimizationSuggestions.includes('No valid Solidity contract detected')) {
-      return NextResponse.json({
-        success: true,
-        contractCode: '',
-        gasEstimates: [],
-        optimizationSuggestions,
-        complexity: '',
-      } as AnalysisResponse);
-    }
-
+    // Only attach contract-specific metadata when the latest turn was actual
+    // Solidity. Conversational follow-ups should read as chat, not analysis.
     return NextResponse.json({
       success: true,
-      contractCode: contractCode.substring(0, 100) + '...',
-      gasEstimates: chainGasData,
+      contractCode: looksLikeSolidity ? contractCode.substring(0, 100) + '...' : '',
+      gasEstimates: looksLikeSolidity ? chainGasData : [],
       optimizationSuggestions,
-      complexity,
+      complexity: looksLikeSolidity ? complexity : '',
       remainingFreeRequests,
     } as AnalysisResponse);
   } catch (error) {

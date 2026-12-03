@@ -140,14 +140,28 @@ export default function ChatInterfaceClient() {
 
     try {
       const providerPayload = getApiPayloadMeta();
+      const looksLikeSolidity =
+        /(^|\n)\s*(pragma\s+solidity|contract\s+[A-Za-z_]\w*|interface\s+[A-Za-z_]\w*|library\s+[A-Za-z_]\w*)/.test(value);
+      const history = messages
+        .slice(-8)
+        .map((m) => ({
+          role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
+          content: m.text,
+        }));
+
       const res = await fetch("/api/analyze-contract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contractCode: value, provider: providerPayload.provider, apiKey: providerPayload.apiKey }),
+        body: JSON.stringify({
+          contractCode: value,
+          provider: providerPayload.provider,
+          apiKey: providerPayload.apiKey,
+          history,
+        }),
       });
 
       const data: AnalysisResponse = await res.json();
-      const complexity = estimateComplexity(value);
+      const complexity = looksLikeSolidity ? estimateComplexity(value) : '';
 
       if (!res.ok || !data.success) {
         throw new Error(data.error || "Failed to analyze contract");
@@ -157,7 +171,7 @@ export default function ChatInterfaceClient() {
         ...prev,
         {
           id: (Date.now() + 1).toString(),
-          text: `${formatAnalysisResponse(data)}\n\n📊 Estimated local complexity: ${complexity}`,
+          text: `${formatAnalysisResponse(data)}${complexity ? `\n\n📊 Estimated local complexity: ${complexity}` : ''}`,
           sender: "ai",
           timestamp: new Date(),
         },
@@ -252,10 +266,7 @@ export default function ChatInterfaceClient() {
   };
 
   const formatAnalysisResponse = (data: AnalysisResponse): string => {
-    if (data.optimizationSuggestions.includes("No valid Solidity contract detected")) {
-      return data.optimizationSuggestions;
-    }
-    return `🔍 Complexity: ${data.complexity}\n\n${data.optimizationSuggestions}`;
+    return `${data.complexity ? `🔍 Complexity: ${data.complexity}\n\n` : ""}${data.optimizationSuggestions}`;
   };
 
   // The HEADER_H constant drives the top padding of the scroll area so
