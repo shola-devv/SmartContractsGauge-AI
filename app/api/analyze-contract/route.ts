@@ -8,6 +8,10 @@ import { freeContractRateLimit, mediumRatelimit, burstRatelimit } from "@/lib/ra
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
+// Groq retired llama-3.3-70b-versatile; keep the model configurable and default
+// to a model that is currently available to the account.
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+
 interface AnalysisRequest {
   contractCode: string;
 }
@@ -128,7 +132,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         }
 
         const groqResult = await groq.chat.completions.create({
-          model: 'llama-3.3-70b-versatile',
+          model: GROQ_MODEL,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -143,7 +147,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       console.warn('Provider call failed; falling back to groq if available', err);
       if (process.env.GROQ_API_KEY) {
         const groqResult = await groq.chat.completions.create({
-          model: 'llama-3.3-70b-versatile',
+          model: GROQ_MODEL,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },

@@ -9,10 +9,17 @@ function generateUsername(email: string): string {
   return 'User';
 }
 
+// Resolve the app's base URL on Vercel even when NEXTAUTH_URL is not set.
+function getBaseUrl(): string {
+  if (process.env.NEXTAUTH_URL) return process.env.NEXTAUTH_URL.replace(/\/$/, '');
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return 'http://localhost:3000';
+}
+
 // Helper function to send OTP via API
 async function sendOTP(email: string): Promise<void> {
   try {
-    const response = await fetch(`${process.env.NEXTAUTH_URL}/api/auth/send-otp`, {
+    const response = await fetch(`${getBaseUrl()}/api/auth/send-otp`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
