@@ -215,12 +215,12 @@ useEffect(() => {
       </AnimatePresence>
 
       {/* Nav */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-3 border-b backdrop-blur-sm ${
+      <nav className={`fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 lg:px-10 py-3 border-b backdrop-blur-sm ${
         isDark
           ? 'bg-[#0a0f0a]/90 border-green-900/30'
           : 'bg-surface/90 border-gray-200/60'
       }`}>
-        <div className="max-w-lg mx-auto flex items-center justify-between relative">
+        <div className="max-w-lg lg:max-w-3xl 2xl:max-w-4xl mx-auto flex items-center justify-between relative">
           <button
             onClick={() => router.back()}
             className={`text-sm font-medium underline underline-offset-2 transition-colors ${
@@ -230,7 +230,7 @@ useEffect(() => {
             Back
           </button>
 
-          <h1 className={`text-base sm:text-lg font-bold absolute left-1/2 -translate-x-1/2 ${textPrimary}`}>
+          <h1 className={`text-base sm:text-lg lg:text-xl font-bold absolute left-1/2 -translate-x-1/2 ${textPrimary}`}>
             Profile
           </h1>
 
@@ -249,8 +249,8 @@ useEffect(() => {
       </nav>
 
       {/* Content */}
-      <main className="relative z-10 pt-24 pb-16 px-4 sm:px-6">
-        <div className="max-w-lg mx-auto space-y-4">
+      <main className="relative z-10 pt-24 pb-16 px-4 sm:px-6 lg:px-10">
+        <div className="max-w-lg lg:max-w-3xl 2xl:max-w-4xl mx-auto space-y-4 lg:space-y-5">
 
           {/* Avatar + Name */}
           <motion.div

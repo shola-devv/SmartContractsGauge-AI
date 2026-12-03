@@ -159,8 +159,8 @@ function SettingsContent() {
       </AnimatePresence>
 
       {/* Nav */}
-      <nav className={`fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 py-3 border-b backdrop-blur-sm ${navBg}`}>
-        <div className="max-w-lg mx-auto flex items-center justify-between relative">
+      <nav className={`fixed top-0 left-0 right-0 z-50 px-4 sm:px-6 lg:px-10 py-3 border-b backdrop-blur-sm ${navBg}`}>
+        <div className="max-w-lg lg:max-w-3xl 2xl:max-w-4xl mx-auto flex items-center justify-between relative">
           <button
             onClick={() => router.back()}
             className={`text-sm font-medium underline underline-offset-2 transition-colors ${
@@ -189,13 +189,13 @@ function SettingsContent() {
       </nav>
 
       {/* Page content — natural document scroll */}
-      <main className="relative z-10 pt-24 pb-16 px-4 sm:px-6">
-        <div className="max-w-lg mx-auto space-y-4">
+      <main className="relative z-10 pt-24 pb-16 px-4 sm:px-6 lg:px-10">
+        <div className="max-w-lg lg:max-w-3xl 2xl:max-w-4xl mx-auto space-y-4 lg:space-y-5">
 
           {/* Header */}
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}>
             <p className="text-[11px] font-bold tracking-widest uppercase text-green-400 mb-1">Configuration</p>
-            <h2 className={`text-2xl font-extrabold ${textPrimary}`}>Your Preferences</h2>
+            <h2 className={`text-2xl lg:text-3xl font-extrabold ${textPrimary}`}>Your Preferences</h2>
           </motion.div>
 
           <div className={`flex items-center justify-between p-4 rounded-xl border ${cardBorder} ${cardBg}`}>

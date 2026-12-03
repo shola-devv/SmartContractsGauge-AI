@@ -269,13 +269,12 @@ export default function ChatInterfaceClient() {
     return `${data.complexity ? `🔍 Complexity: ${data.complexity}\n\n` : ""}${data.optimizationSuggestions}`;
   };
 
-  // The HEADER_H constant drives the top padding of the scroll area so
-  // content never hides behind the fixed header.
-  const HEADER_H = 56;
+  // Shared with the body padding so content never hides behind the fixed header.
+  const HEADER_H = 'var(--app-header-height)';
 
   return (
     // Outermost shell — just a background, no overflow tricks
-    <div style={{ minHeight: '100vh', backgroundColor: darkMode ? '#0a0f0a' : '#f8faf8' }}>
+    <div style={{ minHeight: '100dvh', backgroundColor: darkMode ? '#0a0f0a' : '#f8faf8' }}>
       <AnimatedGrid darkMode={darkMode} />
 
       {/* ── SIDEBAR OVERLAY ── */}
@@ -293,10 +292,11 @@ export default function ChatInterfaceClient() {
       <AnimatePresence>
         {isSidebarOpen && (
           <motion.div
-            initial={{ x: -320 }} animate={{ x: 0 }} exit={{ x: -320 }}
+            initial={{ x: '-100%' }} animate={{ x: 0 }} exit={{ x: '-100%' }}
             transition={{ type: 'spring', damping: 25, stiffness: 200 }}
             style={{
-              position: 'fixed', left: 0, top: 0, height: '100%', width: 320,
+              position: 'fixed', left: 0, top: 0, height: '100dvh',
+              width: 'min(var(--app-sidebar-width), 86vw)',
               zIndex: 50, display: 'flex', flexDirection: 'column',
               backgroundColor: darkMode ? '#0f1a0f' : '#ffffff',
               borderRight: darkMode ? '1px solid rgba(20,83,45,0.4)' : '1px solid #e5e7eb',
@@ -304,10 +304,10 @@ export default function ChatInterfaceClient() {
             }}
           >
             {/* Sidebar header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '24px', borderBottom: darkMode ? '1px solid rgba(20,83,45,0.4)' : '1px solid #e5e7eb' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 'clamp(20px, 2vw, 28px)', borderBottom: darkMode ? '1px solid rgba(20,83,45,0.4)' : '1px solid #e5e7eb' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <img src="/smart gauge.png" alt="Smart Gauge Logo" style={{ width: 40, height: 40, objectFit: 'contain' }} />
-                <span style={{ fontSize: 20, fontWeight: 700, color: darkMode ? '#ffffff' : '#111827' }}>Smart Gauge</span>
+                <img src="/smart gauge.png" alt="Smart Gauge Logo" className="w-10 h-10 2xl:w-12 2xl:h-12 object-contain" />
+                <span className="sg-sidebar-title" style={{ fontWeight: 700, color: darkMode ? '#ffffff' : '#111827' }}>Smart Gauge</span>
               </div>
               <button onClick={() => setIsSidebarOpen(false)} style={{ padding: 8, borderRadius: 8, background: 'none', border: 'none', cursor: 'pointer', color: darkMode ? '#86efac' : '#4b5563' }}>
                 <X size={20} />
@@ -316,7 +316,7 @@ export default function ChatInterfaceClient() {
 
             {/* New chat */}
             <div style={{ padding: 16 }}>
-              <button onClick={handleNewChat} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', background: 'linear-gradient(to right, #16a34a, #059669)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer', fontSize: 14 }}>
+              <button onClick={handleNewChat} className="sg-nav" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px', background: 'linear-gradient(to right, #16a34a, #059669)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 600, cursor: 'pointer' }}>
                 <Plus size={18} /> New Chat
               </button>
             </div>
@@ -325,12 +325,12 @@ export default function ChatInterfaceClient() {
             <div style={{ flex: 1, padding: '0 16px 16px', borderTop: darkMode ? '1px solid rgba(20,83,45,0.4)' : '1px solid #e5e7eb', paddingTop: 16 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                 <Zap size={14} color="#eab308" />
-                <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: darkMode ? 'rgba(187,247,208,0.5)' : '#6b7280' }}>Gas Prices</span>
+                <span className="sg-caption" style={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: darkMode ? 'rgba(187,247,208,0.5)' : '#6b7280' }}>Gas Prices</span>
               </div>
               {gasData.map((chain) => (
                 <div key={chain.chainName} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderRadius: 8, marginBottom: 8, backgroundColor: darkMode ? '#0a140a' : '#f9fafb' }}>
-                  <span style={{ fontSize: 12, color: darkMode ? 'rgba(187,247,208,0.5)' : '#374151' }}>{chain.chainName}</span>
-                  <span style={{ fontSize: 12, fontWeight: 700, color: darkMode ? '#4ade80' : '#16a34a' }}>{chain.gasPrice.toFixed(2)} GWEI</span>
+                  <span className="sg-body-sm" style={{ color: darkMode ? 'rgba(187,247,208,0.5)' : '#374151' }}>{chain.chainName}</span>
+                  <span className="sg-body-sm" style={{ fontWeight: 700, color: darkMode ? '#4ade80' : '#16a34a' }}>{chain.gasPrice.toFixed(2)} GWEI</span>
                 </div>
               ))}
             </div>
@@ -339,28 +339,28 @@ export default function ChatInterfaceClient() {
             <div style={{ borderTop: darkMode ? '1px solid rgba(20,83,45,0.4)' : '1px solid #e5e7eb', padding: 16 }}>
               {loggedUser ? (
                 <>
-                  <p style={{ fontSize: 12, color: darkMode ? 'rgba(187,247,208,0.5)' : '#6b7280', marginBottom: 8 }}>
+                  <p className="sg-body-sm" style={{ color: darkMode ? 'rgba(187,247,208,0.5)' : '#6b7280', marginBottom: 8 }}>
                     Signed in as <strong style={{ color: darkMode ? '#fff' : '#111827' }}>{loggedUser.username}</strong>
                   </p>
                   <Link href="/profile" onClick={() => setIsSidebarOpen(false)}>
-                    <button style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', color: darkMode ? 'rgba(187,247,208,0.6)' : '#374151', fontSize: 14, marginBottom: 4 }}>
+                    <button className="sg-nav" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', color: darkMode ? 'rgba(187,247,208,0.6)' : '#374151', marginBottom: 4 }}>
                       <User size={18} /> Profile
                     </button>
                   </Link>
                   <Link href="/settings" onClick={() => setIsSidebarOpen(false)}>
-                    <button style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', color: darkMode ? 'rgba(187,247,208,0.6)' : '#374151', fontSize: 14, marginBottom: 4 }}>
+                    <button className="sg-nav" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', color: darkMode ? 'rgba(187,247,208,0.6)' : '#374151', marginBottom: 4 }}>
                       <Settings size={18} /> Settings
                     </button>
                   </Link>
-                  <button onClick={() => { handleLogout(); setIsSidebarOpen(false); }} style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', color: '#f87171', fontSize: 14 }}>
+                  <button onClick={() => { handleLogout(); setIsSidebarOpen(false); }} className="sg-nav" style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px', background: 'none', border: 'none', borderRadius: 8, cursor: 'pointer', color: '#f87171' }}>
                     <LogOut size={18} /> Sign out
                   </button>
                 </>
               ) : (
                 <>
-                  <p style={{ fontSize: 13, color: darkMode ? 'rgba(187,247,208,0.5)' : '#6b7280', marginBottom: 12 }}>Sign in to access account shortcuts</p>
+                  <p className="sg-body-sm" style={{ color: darkMode ? 'rgba(187,247,208,0.5)' : '#6b7280', marginBottom: 12 }}>Sign in to access account shortcuts</p>
                   <Link href="/landing/login" onClick={() => setIsSidebarOpen(false)}>
-                    <button style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px 16px', background: 'linear-gradient(to right, #16a34a, #059669)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer', fontSize: 14 }}>
+                    <button className="sg-nav" style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '10px 16px', background: 'linear-gradient(to right, #16a34a, #059669)', color: '#fff', border: 'none', borderRadius: 8, cursor: 'pointer' }}>
                       <User size={18} /> Login
                     </button>
                   </Link>
@@ -383,8 +383,8 @@ export default function ChatInterfaceClient() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          paddingLeft: 12,
-          paddingRight: 12,
+          paddingLeft: 'clamp(12px, 2vw, 28px)',
+          paddingRight: 'clamp(12px, 2vw, 28px)',
           backgroundColor: darkMode ? '#0a0f0a' : '#f8faf8',
           borderBottom: darkMode ? '1px solid rgba(20,83,45,0.4)' : '1px solid #e5e7eb',
         }}
@@ -409,12 +409,12 @@ export default function ChatInterfaceClient() {
 
         {/* Centre: logo + name */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <img src="/smart gauge.png" alt="Smart Gauge Logo" style={{ width: 28, height: 28, objectFit: 'contain' }} />
-          <span style={{ fontSize: 17, fontWeight: 700, color: darkMode ? '#ffffff' : '#111827' }}>Smart Gauge</span>
+          <img src="/smart gauge.png" alt="Smart Gauge Logo" className="w-7 h-7 lg:w-8 lg:h-8 object-contain" />
+          <span className="sg-header-title" style={{ fontWeight: 700, color: darkMode ? '#ffffff' : '#111827' }}>Smart Gauge</span>
         </div>
 
         {/* Right spacer to keep centre truly centred */}
-        <div style={{ width: 80 }} />
+        <div style={{ width: 'clamp(80px, 8vw, 120px)' }} />
       </div>
 
       {/* ── BODY — padded top by header height so nothing hides behind it ── */}
@@ -424,19 +424,26 @@ export default function ChatInterfaceClient() {
           zIndex: 10,
           display: 'flex',
           flexDirection: 'column',
-          height: '100vh',
+          height: '100dvh',
           paddingTop: HEADER_H,
         }}
       >
         {/* Messages scroll area */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '24px 16px', paddingTop: 44 }}>
-          <div style={{ maxWidth: 768, margin: '0 auto' }}>
+        <div
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: 'clamp(16px, 2.5vw, 36px) clamp(16px, 4vw, 64px)',
+            paddingTop: 'clamp(28px, 4vh, 56px)',
+          }}
+        >
+          <div style={{ maxWidth: 'var(--chat-max-width)', width: '100%', margin: '0 auto' }}>
             {messages.length === 0 ? (
-              <div style={{ textAlign: 'center', paddingTop: 80 }}>
-                <h2 style={{ fontSize: 28, fontWeight: 700, marginBottom: 12, color: darkMode ? '#ffffff' : '#111827' }}>
+              <div style={{ textAlign: 'center', paddingTop: 'clamp(48px, 9vh, 120px)' }}>
+                <h2 className="sg-title" style={{ fontWeight: 700, marginBottom: 12, color: darkMode ? '#ffffff' : '#111827' }}>
                   Welcome to Smart Gauge
                 </h2>
-                <p style={{ fontSize: 16, color: darkMode ? 'rgba(187,247,208,0.4)' : '#9ca3af' }}>
+                <p className="sg-subtitle" style={{ color: darkMode ? 'rgba(187,247,208,0.4)' : '#9ca3af' }}>
                   Paste in your Solidity smart contract and let AI do the magic
                 </p>
               </div>
@@ -448,11 +455,11 @@ export default function ChatInterfaceClient() {
                   animate={{ opacity: 1, y: 0 }}
                   style={{ display: 'flex', justifyContent: message.sender === 'user' ? 'flex-end' : 'flex-start', marginBottom: 24 }}
                 >
-                  <div style={{ position: 'relative', maxWidth: '82%' }} className="group">
+                  <div className="group relative max-w-[92%] md:max-w-[82%] xl:max-w-[74%] 2xl:max-w-[68%]">
                     <div
                       style={{
                         borderRadius: 20,
-                        padding: '12px 18px',
+                        padding: 'clamp(12px, 1.2vw, 18px) clamp(16px, 1.8vw, 26px)',
                         background: message.sender === 'user'
                           ? 'linear-gradient(135deg, #16a34a, #059669)'
                           : darkMode ? '#0f1a0f' : '#ffffff',
@@ -462,17 +469,17 @@ export default function ChatInterfaceClient() {
                     >
                       {message.sender === 'user' ? (
                         /* Plain text — no markdown, no formatting mangling */
-                        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                        <p className="sg-message" style={{ margin: 0, lineHeight: 1.6, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                           {message.text}
                         </p>
                       ) : (
                         /* AI response — full markdown + scrollable code blocks */
-                        <div className="prose prose-sm dark:prose-invert max-w-none break-words
+                        <div className="prose prose-sm md:prose-base xl:prose-lg dark:prose-invert max-w-none break-words
                           prose-headings:font-bold prose-headings:mb-2
-                          prose-p:mb-2 prose-p:leading-relaxed prose-p:text-sm
+                          prose-p:mb-2 prose-p:leading-relaxed
                           prose-ul:my-2 prose-ul:list-disc prose-ul:pl-4
                           prose-ol:my-2 prose-ol:list-decimal prose-ol:pl-4
-                          prose-li:mb-1 prose-li:text-sm
+                          prose-li:mb-1
                           prose-strong:font-semibold">
                           <ReactMarkdown
                             components={{
@@ -485,7 +492,7 @@ export default function ChatInterfaceClient() {
                                   backgroundColor: darkMode ? '#050a05' : '#f1f5f9',
                                   border: darkMode ? '1px solid rgba(20,83,45,0.5)' : '1px solid #e2e8f0',
                                 }}>
-                                  <pre style={{ margin: 0, padding: 12, width: 'max-content', minWidth: '100%', whiteSpace: 'pre', fontSize: 12, lineHeight: 1.6, color: darkMode ? '#86efac' : '#1e293b' }}>
+                                  <pre className="sg-code" style={{ margin: 0, padding: 12, width: 'max-content', minWidth: '100%', whiteSpace: 'pre', lineHeight: 1.6, color: darkMode ? '#86efac' : '#1e293b' }}>
                                     {children}
                                   </pre>
                                 </div>
@@ -493,9 +500,9 @@ export default function ChatInterfaceClient() {
                               code: ({ node, children, ...props }) => {
                                 const isInline = node?.position?.start.line === node?.position?.end.line;
                                 return isInline ? (
-                                  <code style={{ padding: '2px 5px', borderRadius: 4, fontSize: 12, backgroundColor: darkMode ? 'rgba(20,83,45,0.4)' : '#f1f5f9', color: darkMode ? '#86efac' : '#334155' }} {...props}>{children}</code>
+                                  <code className="sg-code" style={{ padding: '2px 5px', borderRadius: 4, backgroundColor: darkMode ? 'rgba(20,83,45,0.4)' : '#f1f5f9', color: darkMode ? '#86efac' : '#334155' }} {...props}>{children}</code>
                                 ) : (
-                                  <code style={{ fontSize: 12, color: darkMode ? '#86efac' : '#1e293b' }} {...props}>{children}</code>
+                                  <code className="sg-code" style={{ color: darkMode ? '#86efac' : '#1e293b' }} {...props}>{children}</code>
                                 );
                               },
                             }}
@@ -504,7 +511,7 @@ export default function ChatInterfaceClient() {
                           </ReactMarkdown>
                         </div>
                       )}
-                      <p style={{ margin: '6px 0 0', fontSize: 11, color: message.sender === 'user' ? 'rgba(255,255,255,0.6)' : darkMode ? 'rgba(20,83,45,0.8)' : '#9ca3af' }}>
+                      <p className="sg-caption" style={{ margin: '6px 0 0', color: message.sender === 'user' ? 'rgba(255,255,255,0.6)' : darkMode ? 'rgba(20,83,45,0.8)' : '#9ca3af' }}>
                         {message.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
@@ -517,13 +524,13 @@ export default function ChatInterfaceClient() {
                         bottom: -10,
                         [message.sender === 'user' ? 'right' : 'left']: 8,
                         display: 'flex', alignItems: 'center', gap: 4,
-                        padding: '3px 8px', borderRadius: 6, fontSize: 11, fontWeight: 500,
+                        padding: '3px 8px', borderRadius: 6, fontWeight: 500,
                         border: 'none', cursor: 'pointer',
                         backgroundColor: message.sender === 'user' ? '#15803d' : darkMode ? '#0f1a0f' : '#f3f4f6',
                         color: message.sender === 'user' ? '#dcfce7' : darkMode ? 'rgba(187,247,208,0.5)' : '#4b5563',
                         boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
                       }}
-                      className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
+                      className="sg-caption opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity"
                     >
                       {copiedId === message.id ? <><Check size={11} />Copied</> : <><Copy size={11} />Copy</>}
                     </button>
@@ -548,11 +555,11 @@ export default function ChatInterfaceClient() {
         </div>
 
         {/* ── INPUT AREA ── */}
-        <div style={{ flexShrink: 0, padding: '12px 16px 16px', backgroundColor: darkMode ? '#0a0f0a' : '#f8faf8' }}>
-          <div style={{ maxWidth: 768, margin: '0 auto' }}>
+        <div style={{ flexShrink: 0, padding: 'clamp(12px, 1.5vw, 20px) clamp(16px, 4vw, 64px) clamp(16px, 2vw, 28px)', backgroundColor: darkMode ? '#0a0f0a' : '#f8faf8' }}>
+          <div style={{ maxWidth: 'var(--chat-max-width)', width: '100%', margin: '0 auto' }}>
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <div style={{ borderRadius: 20, padding: '12px 16px', boxShadow: '0 4px 24px rgba(0,0,0,0.15)', backgroundColor: darkMode ? '#0f1a0f' : '#ffffff', border: darkMode ? '1px solid rgba(20,83,45,0.4)' : '1px solid #e5e7eb' }}>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 500, marginBottom: 10, color: darkMode ? '#6b7280' : '#64748b' }}>
+              <div style={{ borderRadius: 20, padding: 'clamp(12px, 1.4vw, 20px) clamp(16px, 1.8vw, 24px)', boxShadow: '0 4px 24px rgba(0,0,0,0.15)', backgroundColor: darkMode ? '#0f1a0f' : '#ffffff', border: darkMode ? '1px solid rgba(20,83,45,0.4)' : '1px solid #e5e7eb' }}>
+                <label className="sg-body-sm" style={{ display: 'block', fontWeight: 500, marginBottom: 10, color: darkMode ? '#6b7280' : '#64748b' }}>
                   Paste in your smart contract and AI does the magic:
                 </label>
                   <div style={{ position: 'relative' }}>
@@ -569,9 +576,9 @@ export default function ChatInterfaceClient() {
                       onChange={(e) => setInputValue(e.target.value)}
                       placeholder="pragma solidity..."
                       rows={1}
-                      className={`relative w-full min-h-[100px] max-h-68 pl-4 pr-32 py-3 rounded-2xl
+                      className={`relative w-full min-h-[96px] lg:min-h-[120px] 2xl:min-h-[148px] max-h-68 2xl:max-h-[320px] pl-4 pr-32 lg:pr-36 py-3 rounded-2xl
                         bg-gradient-to-br from-primaryDark/40 via-primary/30 to-primaryLight/40
-                        backdrop-blur-md resize-none overflow-hidden text-sm sm:text-base
+                        backdrop-blur-md resize-none overflow-hidden sg-input
                         transition-all duration-300 focus:outline-none
                         shadow-[8px_8px_18px_rgba(0,0,0,0.35),_-8px_-8px_18px_rgba(255,255,255,0.15)]
                         focus:shadow-[inset_6px_6px_14px_rgba(0,0,0,0.4),_inset_-6px_-6px_14px_rgba(255,255,255,0.15)]

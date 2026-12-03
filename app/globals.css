@@ -96,10 +96,14 @@ body {
   animation-delay: 0.4s;
 }
 
-/* Ensure full height for chat interface */
-html, body {
+/* Ensure full height for chat interface, but let content pages scroll */
+html {
   height: 100%;
-  overflow: hidden;
+}
+
+body {
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 #__next {
@@ -109,4 +113,105 @@ html, body {
 /* Fix for potential layout issues */
 * {
   box-sizing: border-box;
+}
+
+/* ── Responsive shell sizing ──────────────────────────────────────────
+   The chat used to be locked to a 768px column with fixed pixel type,
+   which left it tiny on laptops/monitors. These tokens grow the shell
+   and type fluidly with the viewport. */
+:root {
+  --app-header-height: 56px;
+  --app-sidebar-width: 320px;
+  --chat-max-width: 48rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --chat-max-width: 52rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --app-header-height: 64px;
+    --app-sidebar-width: 360px;
+    --chat-max-width: 56rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --chat-max-width: 60rem;
+  }
+}
+
+@media (min-width: 1536px) {
+  :root {
+    --app-header-height: 72px;
+    --app-sidebar-width: 384px;
+    --chat-max-width: 64rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --app-header-height: 80px;
+    --app-sidebar-width: 408px;
+    --chat-max-width: 72rem;
+  }
+}
+
+/* Scale rem-based Tailwind sizing on very large monitors. */
+@media (min-width: 1920px) {
+  html {
+    font-size: 17px;
+  }
+}
+
+@media (min-width: 2560px) {
+  html {
+    font-size: 18px;
+  }
+}
+
+/* Fluid type helpers for the chat (px values would stay tiny on 4K). */
+.sg-title {
+  font-size: clamp(1.75rem, 1.15rem + 1.9vw, 3rem);
+  line-height: 1.12;
+}
+
+.sg-subtitle {
+  font-size: clamp(1rem, 0.92rem + 0.4vw, 1.35rem);
+}
+
+.sg-message {
+  font-size: clamp(0.875rem, 0.83rem + 0.2vw, 1.0625rem);
+}
+
+.sg-code {
+  font-size: clamp(0.75rem, 0.71rem + 0.15vw, 0.9375rem);
+}
+
+.sg-sidebar-title {
+  font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.375rem);
+}
+
+.sg-header-title {
+  font-size: clamp(1rem, 0.95rem + 0.2vw, 1.25rem);
+}
+
+.sg-nav {
+  font-size: clamp(0.875rem, 0.83rem + 0.15vw, 1rem);
+}
+
+.sg-body-sm {
+  font-size: clamp(0.75rem, 0.72rem + 0.12vw, 0.875rem);
+}
+
+.sg-caption {
+  font-size: clamp(0.6875rem, 0.66rem + 0.1vw, 0.8125rem);
+}
+
+.sg-input {
+  font-size: clamp(0.875rem, 0.83rem + 0.18vw, 1.0625rem);
 }
